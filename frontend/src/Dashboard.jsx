@@ -448,14 +448,6 @@ export default function Dashboard({
                 Explore products from different local businesses.
               </p>
             </div>
-            <button
-              type="button"
-              className="dash-view-all-btn"
-              onClick={() => handleGoShop()}
-            >
-              <span>View all</span>
-              <span>→</span>
-            </button>
           </div>
 
           <div className="dash-category-grid">
@@ -491,22 +483,6 @@ export default function Dashboard({
                 </div>
               </div>
             ))}
-
-            <div
-              role="button"
-              tabIndex={0}
-              className="dash-discover-card"
-              onClick={() => handleGoShop()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  handleGoShop();
-                }
-              }}
-            >
-              <span className="dash-discover-eyebrow">More to Discover</span>
-              <p className="dash-discover-copy">Find your next favorite product.</p>
-            </div>
           </div>
         </section>
 
