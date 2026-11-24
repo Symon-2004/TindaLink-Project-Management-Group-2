@@ -14,6 +14,16 @@ export default function Login({ customers = [], onLoginSuccess }) {
   const [feedback, setFeedback] = useState(null); // { type: 'success' | 'error', message: string }
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const PASSWORD_RULES = [
+    { id: 'length',  label: 'At least 8 characters',        test: (pw) => pw.length >= 8 },
+    { id: 'upper',   label: 'One uppercase letter (A-Z)',   test: (pw) => /[A-Z]/.test(pw) },
+    { id: 'lower',   label: 'One lowercase letter (a-z)',   test: (pw) => /[a-z]/.test(pw) },
+    { id: 'number',  label: 'One number (0-9)',             test: (pw) => /\d/.test(pw) },
+    { id: 'special', label: 'One special character (@$!%*?&)', test: (pw) => /[@$!%*?&]/.test(pw) },
+  ];
+
+    const allRulesMet = PASSWORD_RULES.every((rule) => rule.test(password));
+
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setFeedback(null);
@@ -25,7 +35,7 @@ export default function Login({ customers = [], onLoginSuccess }) {
       return;
     }
 
-    if (password === 'wrongpassword' || (password.length > 0 && password.length < 5)) {
+    if (password === 'wrongpassword' || (password.length > 0 && password.length < 8)) {
       setValidationError('incorrect_password');
       return;
     }
@@ -37,7 +47,7 @@ export default function Login({ customers = [], onLoginSuccess }) {
        // BACKEND INTEGRATION EXAMPLE:
        // Replace this block with your real API call when your backend endpoint is ready:
 
-        const response = await fetch('http://localhost:8080/api/users', {
+        const response = await fetch('http://localhost:8080/api/users/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: cleanEmail, password }),
@@ -98,10 +108,10 @@ export default function Login({ customers = [], onLoginSuccess }) {
     e.preventDefault();
     setFeedback(null);
 
-    if (password.length < 4) {
+    if (!allRulesMet) {
       setFeedback({
         type: 'error',
-        message: 'Password must be at least 4 characters.',
+        message: 'Please meet all password requirements listed below the password field.',
       });
       return;
     }
@@ -442,6 +452,18 @@ export default function Login({ customers = [], onLoginSuccess }) {
                     placeholder="•••••••••"
                     required
                   />
+                </div>
+
+                <div className="tl-pw-rules" aria-live="polite">
+                  {PASSWORD_RULES.map((rule) => {
+                    const met = rule.test(password);
+                    return (
+                      <div key={rule.id} className={`tl-pw-rule ${met ? 'met' : ''}`}>
+                        <span aria-hidden="true">{met ? '✓' : '○'}</span>
+                        <span>{rule.label}</span>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {feedback && (
