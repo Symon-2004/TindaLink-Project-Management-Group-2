@@ -4,6 +4,7 @@ import com.tindalink_service.common.exception.BadRequestException;
 import com.tindalink_service.common.exception.NotFoundException;
 import com.tindalink_service.user.User;
 import com.tindalink_service.user.dto.request.UserRequest;
+import com.tindalink_service.user.dto.request.ChangePasswordRequest;
 import com.tindalink_service.user.dto.response.UserResponse;
 import com.tindalink_service.user.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -92,5 +93,20 @@ public class UserService {
         String newStatus = "Active".equalsIgnoreCase(user.getStatus()) ? "Suspended" : "Active";
         user.setStatus(newStatus);
         return UserResponse.toResponse(userRepository.save(user));
+    }
+
+    public void changePassword(String id, ChangePasswordRequest request) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException(USER_NOT_FOUND + id));
+
+        if (!request.getCurrentPassword().equals(user.getPasswordHash())) {
+            throw new BadRequestException("Current password is incorrect.");
+        }
+        if (request.getCurrentPassword().equals(request.getNewPassword())) {
+            throw new BadRequestException("New password must be different from the current one.");
+        }
+
+        user.setPasswordHash(request.getNewPassword());
+        userRepository.save(user);
     }
 }

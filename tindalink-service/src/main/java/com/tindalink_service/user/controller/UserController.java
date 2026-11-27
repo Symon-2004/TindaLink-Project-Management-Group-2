@@ -17,6 +17,8 @@ import com.tindalink_service.common.utils.ResponseUtils;
 import com.tindalink_service.common.utils.LoggerUtils;
 import com.tindalink_service.user.service.UserService;
 
+import com.tindalink_service.user.dto.request.ChangePasswordRequest;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -75,5 +77,14 @@ public class UserController {
         userService.deleteUser(id);
         return ResponseEntity.ok(
                 ResponseUtils.buildSuccessResponse(HttpStatus.OK, DELETING_USER));
+    }
+
+    @PatchMapping("/{id}/password")
+    public ResponseEntity<?> changePassword(@PathVariable String id,
+                                            @Valid @RequestBody ChangePasswordRequest request) {
+        log.info("Changing password for user id: {}", id);
+        userService.changePassword(id, request);
+        return ResponseEntity.ok(
+                ResponseUtils.buildSuccessResponse(HttpStatus.OK, "Password updated successfully."));
     }
 }
