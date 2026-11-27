@@ -528,4 +528,9 @@ html,
     grid-template-columns: 1fr;
     gap: 16px;
   }
+  .customerprofile-error {
+    color: #d93025;
+    font-size: 0.9rem;
+    margin: 0 0 12px;
+  }
 }

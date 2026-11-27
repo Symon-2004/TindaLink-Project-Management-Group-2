@@ -41,6 +41,8 @@ export default function CustomerProfile({
   const [currentPass, setCurrentPass] = useState('');
   const [newPass, setNewPass] = useState('');
   const [securitySuccess, setSecuritySuccess] = useState(false);
+  const [securityError, setSecurityError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const handleAddAddress = (e) => {
     e.preventDefault();
@@ -59,16 +61,32 @@ export default function CustomerProfile({
     setShowAddAddressModal(false);
   };
 
-  const handleSaveSecurity = (e) => {
-    e.preventDefault();
-    setSecuritySuccess(true);
-    setTimeout(() => {
-      setSecuritySuccess(false);
-      setCurrentPass('');
-      setNewPass('');
-      alert('Password updated successfully!');
-    }, 600);
-  };
+const handleSaveSecurity = async (e) => {
+  e.preventDefault();
+  setSecurityError('');
+  setSaving(true);
+
+  try {
+    const res = await fetch(`http://localhost:8080/api/users/${user.id}/password`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword: currentPass, newPassword: newPass }),
+    });
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.message || 'Failed to update password.');
+    }
+
+    setCurrentPass('');
+    setNewPass('');
+    alert('Password updated successfully!');
+  } catch (err) {
+    setSecurityError(err.message);
+  } finally {
+    setSaving(false);
+  }
+};
 
   return (
     <div className="customerprofile-page">
@@ -270,13 +288,10 @@ export default function CustomerProfile({
                     />
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={securitySuccess}
-                    className="customerprofile-save-btn"
-                  >
-                    {securitySuccess ? 'Saving...' : 'Update Password'}
-                  </button>
+                    {securityError && <p className="customerprofile-error">{securityError}</p>}
+                    <button type="submit" disabled={saving} className="customerprofile-save-btn">
+                            {saving ? 'Saving...' : 'Update Password'}
+                    </button>
                 </form>
               </div>
             )}
