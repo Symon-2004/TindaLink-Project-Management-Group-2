@@ -75,7 +75,7 @@ export default function AddProduct({
       price: numericPrice,
       category: category || 'Fashion',
       stock: numericStock,
-      lowThreshold: 5,
+      lowThreshold: 3,
       image: imagePreview,
     };
 
@@ -158,7 +158,7 @@ export default function AddProduct({
             <button
               type="button"
               className="ap-nav-item"
-              onClick={() => navigateTo('orders', 'New Orders')}
+              onClick={() => navigateTo('payments')}
             >
               Payments
             </button>
@@ -166,7 +166,9 @@ export default function AddProduct({
               type="button"
               className="ap-nav-item"
               onClick={() =>
-                setPortalNotice('Storefront catalog is live and synced with Product Management.')
+                onNavigate
+                  ? navigateTo('store')
+                  : setPortalNotice('Storefront catalog is live and synced with Product Management.')
               }
             >
               Store
@@ -175,16 +177,9 @@ export default function AddProduct({
               type="button"
               className="ap-nav-item"
               onClick={() =>
-                setPortalNotice('Social Media integrations are synced with your active catalog.')
-              }
-            >
-              Social Media
-            </button>
-            <button
-              type="button"
-              className="ap-nav-item"
-              onClick={() =>
-                setPortalNotice('Store settings: Auto-low stock alert threshold set to 5 units.')
+                onNavigate
+                  ? navigateTo('settings')
+                  : setPortalNotice('Store settings: Auto-low stock alert threshold set to 3 units.')
               }
             >
               Settings

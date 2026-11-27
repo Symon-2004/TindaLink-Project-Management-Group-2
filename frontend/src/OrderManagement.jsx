@@ -97,6 +97,7 @@ export default function OrderManagement({
   orders: propOrders,
   initialFilter = 'All Orders',
   initialSelectedOrderId = '',
+  onViewOrder,
   onUpdateOrderStatus,
   onNavigate,
   onSwitchToCustomer,
@@ -212,8 +213,12 @@ export default function OrderManagement({
               type="button"
               className="om-nav-item"
               onClick={() => {
-                setSelectedOrderId(null);
-                setActiveFilter('New Orders');
+                if (onNavigate) {
+                  navigateTo('payments');
+                } else {
+                  setSelectedOrderId('');
+                  setActiveFilter('New Orders');
+                }
               }}
             >
               Payments
@@ -222,7 +227,9 @@ export default function OrderManagement({
               type="button"
               className="om-nav-item"
               onClick={() =>
-                setPortalNotice('Storefront catalog is live and synced with Order Management.')
+                onNavigate
+                  ? navigateTo('store')
+                  : setPortalNotice('Storefront catalog is live and synced with Order Management.')
               }
             >
               Store
@@ -231,16 +238,9 @@ export default function OrderManagement({
               type="button"
               className="om-nav-item"
               onClick={() =>
-                setPortalNotice('Social Media integrations are synced with your active catalog.')
-              }
-            >
-              Social Media
-            </button>
-            <button
-              type="button"
-              className="om-nav-item"
-              onClick={() =>
-                setPortalNotice('Store settings: Auto-low stock alert threshold set to 5 units.')
+                onNavigate
+                  ? navigateTo('settings')
+                  : setPortalNotice('Store settings: Auto-low stock alert threshold set to 3 units.')
               }
             >
               Settings
@@ -352,7 +352,13 @@ export default function OrderManagement({
                               <button
                                 type="button"
                                 className="om-view-btn"
-                                onClick={() => setSelectedOrderId(order.id)}
+                                onClick={() => {
+                                  if (onViewOrder) {
+                                    onViewOrder(order.id);
+                                  } else {
+                                    setSelectedOrderId(order.id);
+                                  }
+                                }}
                               >
                                 View
                               </button>

@@ -50,6 +50,18 @@ export default function Payment({
     }
   };
 
+  const handleReferenceChange = (e) => {
+    const rawValue = e.target.value;
+    const numericOnly = rawValue.replace(/\D/g, '');
+    setReferenceNumber(numericOnly);
+
+    if (rawValue !== numericOnly) {
+      setErrorMessage('Only numbers are allowed for the reference number.');
+    } else if (errorMessage) {
+      setErrorMessage('');
+    }
+  };
+
   const handleCheckoutSubmit = (e) => {
     e.preventDefault();
 
@@ -58,8 +70,14 @@ export default function Payment({
       return;
     }
 
-    if (!referenceNumber.trim()) {
+    const cleanedReference = referenceNumber.trim();
+    if (!cleanedReference) {
       setErrorMessage('Please enter your payment reference number.');
+      return;
+    }
+
+    if (!/^\d+$/.test(cleanedReference)) {
+      setErrorMessage('Reference number must contain numbers only.');
       return;
     }
 
@@ -228,18 +246,17 @@ export default function Payment({
                 Reference Number
               </label>
               <p className="payment-box-helper">
-                Enter the transaction reference number shown on your {wallet.name} receipt.
+                Enter the transaction reference number shown on your {wallet.name} receipt (numbers only).
               </p>
 
               <input
                 id="payment-reference-number"
                 type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 value={referenceNumber}
-                onChange={(e) => {
-                  setReferenceNumber(e.target.value);
-                  if (errorMessage) setErrorMessage('');
-                }}
-                placeholder="e.g. 1234 5678 9012"
+                onChange={handleReferenceChange}
+                placeholder="e.g. 123456789012"
                 className="payment-reference-input"
               />
             </section>

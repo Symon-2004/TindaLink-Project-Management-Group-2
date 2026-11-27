@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import './ordertracker.css';
 
 const TIMELINE_STEPS = [
@@ -58,25 +57,9 @@ export default function OrderTracker({
   onNavigateOrders,
   onNavigateHome,
 }) {
-  const [showContactModal, setShowContactModal] = useState(false);
-  const [inquiryText, setInquiryText] = useState('');
-  const [inquirySent, setInquirySent] = useState(false);
-
-  const handleSendInquiry = (e) => {
-    e.preventDefault();
-    if (!inquiryText.trim()) return;
-    setInquirySent(true);
-    setTimeout(() => {
-      setInquirySent(false);
-      setInquiryText('');
-      setShowContactModal(false);
-      alert('Your inquiry was sent to the merchant! They will reply via your registered email/phone.');
-    }, 700);
-  };
-
   return (
     <div className="ordertracker-page">
-      {/* 1. TOP NAVBAR (TindaLink logo without AI badge) */}
+      {/* 1. TOP NAVBAR */}
       <header className="ordertracker-navbar">
         <div className="ordertracker-navbar-container">
           <div
@@ -210,7 +193,6 @@ export default function OrderTracker({
           <aside className="ordertracker-right-card">
             <h2 className="ordertracker-card-heading">Items</h2>
 
-            {/* List of items */}
             <div className="ordertracker-items-list">
               {ORDER_ITEMS.map((item) => (
                 <div key={item.id} className="ordertracker-item-row">
@@ -223,68 +205,9 @@ export default function OrderTracker({
                 </div>
               ))}
             </div>
-
-            {/* Contact Seller button */}
-            <button
-              type="button"
-              className="ordertracker-contact-btn"
-              onClick={() => setShowContactModal(true)}
-            >
-              Contact Seller
-            </button>
           </aside>
         </div>
       </main>
-
-      {/* Contact Seller Modal */}
-      {showContactModal && (
-        <div className="ordertracker-modal-backdrop" onClick={() => setShowContactModal(false)}>
-          <div className="ordertracker-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="ordertracker-modal-header">
-              <h3>Contact Seller regarding {orderNumber}</h3>
-              <button
-                type="button"
-                className="ordertracker-modal-close"
-                onClick={() => setShowContactModal(false)}
-              >
-                ×
-              </button>
-            </div>
-
-            <form onSubmit={handleSendInquiry}>
-              <p className="ordertracker-modal-desc">
-                Have a question about order fulfillment, tracking updates, or special delivery instructions? Send a message directly to the seller.
-              </p>
-
-              <textarea
-                required
-                rows={4}
-                value={inquiryText}
-                onChange={(e) => setInquiryText(e.target.value)}
-                placeholder="Type your message or delivery note here..."
-                className="ordertracker-modal-textarea"
-              />
-
-              <div className="ordertracker-modal-actions">
-                <button
-                  type="button"
-                  className="ordertracker-modal-cancel"
-                  onClick={() => setShowContactModal(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={inquirySent}
-                  className="ordertracker-modal-submit"
-                >
-                  {inquirySent ? 'Sending...' : 'Send Message'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
