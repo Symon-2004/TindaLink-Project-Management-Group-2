@@ -19,7 +19,7 @@ export default function MerchantSettings({
   const [username, setUsername] = useState('@Tindalink');
 
   // Store Settings fields
-  const [lowStockThreshold, setLowStockThreshold] = useState('5');
+  const [lowStockThreshold, setLowStockThreshold] = useState('3');
   const [orderAlertsEnabled, setOrderAlertsEnabled] = useState(true);
 
   // Payment Settings fields
@@ -55,6 +55,7 @@ export default function MerchantSettings({
     }
 
     if (onSaveAccount) {
+      const parsedThreshold = parseInt(lowStockThreshold, 10);
       onSaveAccount({
         fullName,
         email,
@@ -62,7 +63,7 @@ export default function MerchantSettings({
         username,
         gcashNumber,
         codEnabled,
-        lowStockThreshold: Number(lowStockThreshold) || 5,
+        lowStockThreshold: Number.isNaN(parsedThreshold) ? 0 : Math.max(0, parsedThreshold),
       });
     }
 
@@ -121,13 +122,6 @@ export default function MerchantSettings({
               onClick={() => navigateTo('store')}
             >
               Store
-            </button>
-            <button
-              type="button"
-              className="ms-nav-item"
-              onClick={() => navigateTo('social')}
-            >
-              Social Media
             </button>
             <button
               type="button"
@@ -329,9 +323,24 @@ export default function MerchantSettings({
                       <input
                         id="ms-threshold"
                         type="number"
-                        min="1"
+                        min="0"
                         value={lowStockThreshold}
-                        onChange={(e) => setLowStockThreshold(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (['-', '+', 'e', 'E', '.'].includes(e.key)) {
+                            e.preventDefault();
+                          }
+                        }}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '') {
+                            setLowStockThreshold('0');
+                            return;
+                          }
+                          const parsed = parseInt(val, 10);
+                          setLowStockThreshold(
+                            String(Number.isNaN(parsed) ? 0 : Math.max(0, parsed))
+                          );
+                        }}
                       />
                     </div>
 

@@ -337,8 +337,13 @@
   justify-content: center;
 }
 
-.im-step-btn:hover {
+.im-step-btn:hover:not(:disabled) {
   background-color: #f3ecff;
+}
+
+.im-step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .im-step-input {

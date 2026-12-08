@@ -9,11 +9,17 @@ import MyOrders from './myorders.jsx';
 import OrderTracker from './ordertracker.jsx';
 import CustomerProfile from './customerprofile.jsx';
 
-export default function CustomerWorkspace({ user, onLogout }) {
+export default function CustomerWorkspace({
+  user,
+  products = [],
+  orders = [],
+  onPlaceOrder,
+  onLogout,
+}) {
   const [activeNav, setActiveNav] = useState('Home');
   const [cartCount, setCartCount] = useState(2);
   const [selectedCategory, setSelectedCategory] = useState('All products');
-  const [selectedOrderId, setSelectedOrderId] = useState('TL-20260909-00124');
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('gcash');
 
   if (activeNav === 'Shop') {
     return (
@@ -49,7 +55,14 @@ export default function CustomerWorkspace({ user, onLogout }) {
       <Checkout
         onNavigateHome={() => setActiveNav('Home')}
         onNavigateCart={() => setActiveNav('Cart')}
-        onNavigatePayment={() => setActiveNav('Payment')}
+        onNavigatePayment={(method = 'gcash') => {
+          setSelectedPaymentMethod(method);
+          setActiveNav(method === 'cod' ? 'OrderConfirm' : 'Payment');
+        }}
+        onNavigateOrderConfirm={() => {
+          setSelectedPaymentMethod('cod');
+          setActiveNav('OrderConfirm');
+        }}
       />
     );
   }
@@ -57,6 +70,7 @@ export default function CustomerWorkspace({ user, onLogout }) {
   if (activeNav === 'Payment') {
     return (
       <Payment
+        paymentMethod={selectedPaymentMethod === 'cod' ? 'gcash' : selectedPaymentMethod}
         totalAmount={2048}
         onNavigateHome={() => setActiveNav('Home')}
         onNavigateCheckout={() => setActiveNav('Checkout')}
@@ -68,8 +82,10 @@ export default function CustomerWorkspace({ user, onLogout }) {
   if (activeNav === 'OrderConfirm') {
     return (
       <OrderConfirm
-        orderNumber={selectedOrderId}
-        paymentStatus="Pending Verification"
+        orderNumber="TL-20260909-00124"
+        paymentStatus={
+          selectedPaymentMethod === 'cod' ? 'Cash on Delivery' : 'Payment Confirmed'
+        }
         itemsSummary="Everyday Tote Bag ×1 · Wireless Mini Speaker ×2"
         totalAmount={2048}
         onNavigateTrackOrder={() => setActiveNav('OrderTracker')}
@@ -85,10 +101,7 @@ export default function CustomerWorkspace({ user, onLogout }) {
   if (activeNav === 'Orders') {
     return (
       <MyOrders
-        onSelectOrder={(orderId) => {
-          if (orderId) setSelectedOrderId(orderId);
-          setActiveNav('OrderTracker');
-        }}
+        onSelectOrder={() => setActiveNav('OrderTracker')}
         onNavigateHome={() => setActiveNav('Home')}
         onNavigateShop={() => {
           setSelectedCategory('All products');
@@ -101,9 +114,11 @@ export default function CustomerWorkspace({ user, onLogout }) {
   if (activeNav === 'OrderTracker') {
     return (
       <OrderTracker
-        orderNumber={selectedOrderId}
+        orderNumber="TL-20260909-00124"
         customerName={user?.name || 'Peachy Mangaoang'}
-        paymentStatus="Pending verification"
+        paymentStatus={
+          selectedPaymentMethod === 'cod' ? 'Cash on Delivery' : 'Payment Confirmed'
+        }
         totalAmount={2048}
         deliveryMethod="Standard delivery"
         onNavigateOrders={() => setActiveNav('Orders')}

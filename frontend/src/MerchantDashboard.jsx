@@ -2,12 +2,12 @@ import { useState } from 'react';
 import './MerchantDashboard.css';
 
 const DEFAULT_PRODUCTS = [
-  { id: 'p1', name: 'Everyday Tote Bag', category: 'Fashion', price: 450, stock: 24, lowThreshold: 5 },
-  { id: 'p2', name: 'Wireless Mini Speaker', category: 'Electronics', price: 799, stock: 3, lowThreshold: 5 },
-  { id: 'p3', name: 'Handmade Soy Candle', category: 'Home', price: 299, stock: 18, lowThreshold: 5 },
-  { id: 'p4', name: 'Organic Gift Set', category: 'Beauty', price: 650, stock: 4, lowThreshold: 5 },
-  { id: 'p5', name: 'Canvas Sneakers', category: 'Fashion', price: 1499, stock: 12, lowThreshold: 5 },
-  { id: 'p6', name: 'Mini Ring Light', category: 'Electronics', price: 599, stock: 0, lowThreshold: 5 },
+  { id: 'p1', name: 'Everyday Tote Bag', category: 'Fashion', price: 450, stock: 24, lowThreshold: 3 },
+  { id: 'p2', name: 'Wireless Mini Speaker', category: 'Electronics', price: 799, stock: 3, lowThreshold: 3 },
+  { id: 'p3', name: 'Handmade Soy Candle', category: 'Home', price: 299, stock: 18, lowThreshold: 3 },
+  { id: 'p4', name: 'Organic Gift Set', category: 'Beauty', price: 650, stock: 4, lowThreshold: 3 },
+  { id: 'p5', name: 'Canvas Sneakers', category: 'Fashion', price: 1499, stock: 12, lowThreshold: 3 },
+  { id: 'p6', name: 'Mini Ring Light', category: 'Electronics', price: 599, stock: 0, lowThreshold: 3 },
 ];
 
 const DEFAULT_ORDERS = [
@@ -28,7 +28,7 @@ export default function MerchantDashboard({
 }) {
   const [portalNotice, setPortalNotice] = useState('');
 
-  const lowStockItems = products.filter((item) => item.stock <= (item.lowThreshold ?? 5));
+  const lowStockItems = products.filter((item) => item.stock <= (item.lowThreshold ?? 3));
   const activeOrdersRevenue = orders
     .filter((o) => o.status !== 'Cancelled')
     .reduce((sum, o) => sum + Number(o.total || 0), 0);
@@ -124,7 +124,7 @@ export default function MerchantDashboard({
               onClick={() =>
                 onNavigate
                   ? navigateTo('settings')
-                  : setPortalNotice('Store settings: Auto-low stock alert threshold set to 5 units.')
+                  : setPortalNotice('Store settings: Auto-low stock alert threshold set to 3 units.')
               }
             >
               Settings

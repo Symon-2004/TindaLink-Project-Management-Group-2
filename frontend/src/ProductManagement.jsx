@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import './ProductManagement.css';
 
 const DEFAULT_PRODUCTS = [
-  { id: 'p1', name: 'Everyday Tote Bag', category: 'Fashion', price: 450, stock: 24, lowThreshold: 5, description: 'Durable canvas tote bag for daily errands.' },
-  { id: 'p2', name: 'Wireless Mini Speaker', category: 'Electronics', price: 799, stock: 3, lowThreshold: 5, description: 'Compact Bluetooth speaker with rich bass.' },
-  { id: 'p3', name: 'Handmade Soy Candle', category: 'Home', price: 299, stock: 18, lowThreshold: 5, description: 'Natural vanilla and lavender hand-poured candle.' },
-  { id: 'p4', name: 'Organic Gift Set', category: 'Beauty', price: 650, stock: 4, lowThreshold: 5, description: 'Curated herbal skincare bundle.' },
-  { id: 'p5', name: 'Canvas Sneakers', category: 'Fashion', price: 1499, stock: 12, lowThreshold: 5, description: 'Breathable everyday low-top sneakers.' },
-  { id: 'p6', name: 'Mini Ring Light', category: 'Electronics', price: 599, stock: 0, lowThreshold: 5, description: 'Clip-on LED ring light for video calls.' },
+  { id: 'p1', name: 'Everyday Tote Bag', category: 'Fashion', price: 450, stock: 24, lowThreshold: 3, description: 'Durable canvas tote bag for daily errands.' },
+  { id: 'p2', name: 'Wireless Mini Speaker', category: 'Electronics', price: 799, stock: 3, lowThreshold: 3, description: 'Compact Bluetooth speaker with rich bass.' },
+  { id: 'p3', name: 'Handmade Soy Candle', category: 'Home', price: 299, stock: 18, lowThreshold: 3, description: 'Natural vanilla and lavender hand-poured candle.' },
+  { id: 'p4', name: 'Organic Gift Set', category: 'Beauty', price: 650, stock: 4, lowThreshold: 3, description: 'Curated herbal skincare bundle.' },
+  { id: 'p5', name: 'Canvas Sneakers', category: 'Fashion', price: 1499, stock: 12, lowThreshold: 3, description: 'Breathable everyday low-top sneakers.' },
+  { id: 'p6', name: 'Mini Ring Light', category: 'Electronics', price: 599, stock: 0, lowThreshold: 3, description: 'Clip-on LED ring light for video calls.' },
 ];
 
 const CATEGORIES = ['Fashion', 'Electronics', 'Home', 'Beauty', 'Food', 'Accessories'];
@@ -72,7 +72,7 @@ export default function ProductManagement({
     );
   });
 
-  const getStatusMeta = (stock, threshold = 5) => {
+  const getStatusMeta = (stock, threshold = 3) => {
     if (stock <= 0) return { label: 'Out of stock', className: 'pm-badge-out' };
     if (stock <= threshold) return { label: 'Low stock', className: 'pm-badge-low' };
     return { label: 'Active', className: 'pm-badge-active' };
@@ -243,7 +243,7 @@ export default function ProductManagement({
               onClick={() =>
                 onNavigate
                   ? navigateTo('settings')
-                  : setPortalNotice('Store settings: Auto-low stock alert threshold set to 5 units.')
+                  : setPortalNotice('Store settings: Auto-low stock alert threshold set to 3 units.')
               }
             >
               Settings

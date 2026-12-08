@@ -1,6 +1,4 @@
-import { useState } from 'react';
 import './ordertracker.css';
-import CustomerNavbar from './CustomerNavbar.jsx';
 
 const TIMELINE_STEPS = [
   {
@@ -51,7 +49,6 @@ const ORDER_ITEMS = [
 ];
 
 export default function OrderTracker({
-  user,
   orderNumber = 'TL-20260909-00124',
   customerName = 'Peachy Mangaoang',
   paymentStatus = 'Pending verification',
@@ -59,45 +56,62 @@ export default function OrderTracker({
   deliveryMethod = 'Standard delivery',
   onNavigateOrders,
   onNavigateHome,
-  onNavigateShop,
-  onNavigateCart,
-  onNavigateProfile,
-  onLogout,
 }) {
-  const [showContactModal, setShowContactModal] = useState(false);
-  const [inquiryText, setInquiryText] = useState('');
-  const [inquirySent, setInquirySent] = useState(false);
-
-  const handleSendInquiry = (e) => {
-    e.preventDefault();
-    if (!inquiryText.trim()) return;
-    setInquirySent(true);
-    setTimeout(() => {
-      setInquirySent(false);
-      setInquiryText('');
-      setShowContactModal(false);
-      alert('Your inquiry was sent to the merchant! They will reply via your registered email/phone.');
-    }, 700);
-  };
-
   return (
     <div className="ordertracker-page">
-      <CustomerNavbar
-        user={user}
-        backAction={{
-          label: '← Back to Orders',
-          onClick: () => {
-            if (onNavigateOrders) onNavigateOrders();
-            else if (onNavigateHome) onNavigateHome();
-          },
-        }}
-        onNavigateHome={onNavigateHome}
-        onNavigateShop={onNavigateShop}
-        onNavigateCart={onNavigateCart}
-        onNavigateProfile={onNavigateProfile}
-        onNavigateOrders={onNavigateOrders}
-        onLogout={onLogout}
-      />
+      {/* 1. TOP NAVBAR */}
+      <header className="ordertracker-navbar">
+        <div className="ordertracker-navbar-container">
+          <div
+            className="ordertracker-logo"
+            onClick={() => {
+              if (onNavigateHome) onNavigateHome();
+            }}
+          >
+            <div className="ordertracker-logo-icon">
+              <svg viewBox="0 0 36 36" fill="none">
+                <rect x="4" y="4" width="28" height="28" rx="8" fill="url(#trackerGrad)" />
+                <path
+                  d="M13 13V11C13 9 15 7 18 7C21 7 23 9 23 11V13"
+                  stroke="white"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+                <rect x="9" y="13" width="18" height="15" rx="3" fill="white" />
+                <path
+                  d="M14 17C14 19 16 20.5 18 20.5C20 20.5 22 19 22 17"
+                  stroke="#7C3AED"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <defs>
+                  <linearGradient id="trackerGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#6366F1" />
+                    <stop offset="0.55" stopColor="#8B5CF6" />
+                    <stop offset="1" stopColor="#D946EF" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <span className="ordertracker-logo-text">
+              Tinda<span className="ordertracker-logo-accent">Link</span>
+            </span>
+          </div>
+
+          <div className="ordertracker-nav-actions">
+            <button
+              type="button"
+              className="ordertracker-back-btn"
+              onClick={() => {
+                if (onNavigateOrders) onNavigateOrders();
+                else if (onNavigateHome) onNavigateHome();
+              }}
+            >
+              ← Back to Orders
+            </button>
+          </div>
+        </div>
+      </header>
 
       {/* 2. MAIN TRACKING CONTENT */}
       <main className="ordertracker-main">
@@ -179,7 +193,6 @@ export default function OrderTracker({
           <aside className="ordertracker-right-card">
             <h2 className="ordertracker-card-heading">Items</h2>
 
-            {/* List of items */}
             <div className="ordertracker-items-list">
               {ORDER_ITEMS.map((item) => (
                 <div key={item.id} className="ordertracker-item-row">
@@ -192,68 +205,9 @@ export default function OrderTracker({
                 </div>
               ))}
             </div>
-
-            {/* Contact Seller button */}
-            <button
-              type="button"
-              className="ordertracker-contact-btn"
-              onClick={() => setShowContactModal(true)}
-            >
-              Contact Seller
-            </button>
           </aside>
         </div>
       </main>
-
-      {/* Contact Seller Modal */}
-      {showContactModal && (
-        <div className="ordertracker-modal-backdrop" onClick={() => setShowContactModal(false)}>
-          <div className="ordertracker-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="ordertracker-modal-header">
-              <h3>Contact Seller regarding {orderNumber}</h3>
-              <button
-                type="button"
-                className="ordertracker-modal-close"
-                onClick={() => setShowContactModal(false)}
-              >
-                ×
-              </button>
-            </div>
-
-            <form onSubmit={handleSendInquiry}>
-              <p className="ordertracker-modal-desc">
-                Have a question about order fulfillment, tracking updates, or special delivery instructions? Send a message directly to the seller.
-              </p>
-
-              <textarea
-                required
-                rows={4}
-                value={inquiryText}
-                onChange={(e) => setInquiryText(e.target.value)}
-                placeholder="Type your message or delivery note here..."
-                className="ordertracker-modal-textarea"
-              />
-
-              <div className="ordertracker-modal-actions">
-                <button
-                  type="button"
-                  className="ordertracker-modal-cancel"
-                  onClick={() => setShowContactModal(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={inquirySent}
-                  className="ordertracker-modal-submit"
-                >
-                  {inquirySent ? 'Sending...' : 'Send Message'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

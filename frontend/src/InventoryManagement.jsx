@@ -2,12 +2,12 @@ import { useState } from 'react';
 import './InventoryManagement.css';
 
 const DEFAULT_PRODUCTS = [
-  { id: 'p1', name: 'Everyday Tote Bag', category: 'Fashion', price: 450, stock: 24, lowThreshold: 5 },
-  { id: 'p2', name: 'Wireless Mini Speaker', category: 'Electronics', price: 799, stock: 3, lowThreshold: 5 },
-  { id: 'p3', name: 'Handmade Soy Candle', category: 'Home', price: 299, stock: 18, lowThreshold: 5 },
-  { id: 'p4', name: 'Organic Gift Set', category: 'Beauty', price: 650, stock: 4, lowThreshold: 5 },
-  { id: 'p5', name: 'Canvas Sneakers', category: 'Fashion', price: 1499, stock: 12, lowThreshold: 5 },
-  { id: 'p6', name: 'Mini Ring Light', category: 'Electronics', price: 599, stock: 0, lowThreshold: 5 },
+  { id: 'p1', name: 'Everyday Tote Bag', category: 'Fashion', price: 450, stock: 24, lowThreshold: 3 },
+  { id: 'p2', name: 'Wireless Mini Speaker', category: 'Electronics', price: 799, stock: 3, lowThreshold: 3 },
+  { id: 'p3', name: 'Handmade Soy Candle', category: 'Home', price: 299, stock: 18, lowThreshold: 3 },
+  { id: 'p4', name: 'Organic Gift Set', category: 'Beauty', price: 650, stock: 4, lowThreshold: 3 },
+  { id: 'p5', name: 'Canvas Sneakers', category: 'Fashion', price: 1499, stock: 12, lowThreshold: 3 },
+  { id: 'p6', name: 'Mini Ring Light', category: 'Electronics', price: 599, stock: 0, lowThreshold: 3 },
 ];
 
 export default function InventoryManagement({
@@ -27,24 +27,26 @@ export default function InventoryManagement({
   const totalProducts = products.length;
   const totalUnits = products.reduce((sum, item) => sum + Number(item.stock || 0), 0);
   const lowStockCount = products.filter(
-    (item) => item.stock > 0 && item.stock <= (item.lowThreshold ?? 5)
+    (item) => item.stock > 0 && item.stock <= (item.lowThreshold ?? 3)
   ).length;
   const outOfStockCount = products.filter((item) => item.stock <= 0).length;
 
   const getAdjustmentValue = (productId) => {
-    if (adjustments[productId] === undefined) return -1;
-    return adjustments[productId];
+    if (adjustments[productId] === undefined) return 0;
+    return Math.max(0, adjustments[productId]);
   };
 
   const setAdjustmentValue = (productId, nextVal) => {
+    const parsed = parseInt(nextVal, 10);
+    const safeVal = Number.isNaN(parsed) ? 0 : Math.max(0, parsed);
     setAdjustments((prev) => ({
       ...prev,
-      [productId]: nextVal,
+      [productId]: safeVal,
     }));
   };
 
   const handleApplyAdjustment = (product) => {
-    const delta = parseInt(getAdjustmentValue(product.id), 10) || 0;
+    const delta = Math.max(0, parseInt(getAdjustmentValue(product.id), 10) || 0);
     if (delta === 0) return;
 
     const nextStock = Math.max(0, product.stock + delta);
@@ -60,11 +62,11 @@ export default function InventoryManagement({
     }
 
     setStatusFeedback(
-      `Updated "${product.name}" stock to ${nextStock} units (${delta > 0 ? `+${delta}` : delta}).`
+      `Updated "${product.name}" stock to ${nextStock} units (+${delta}).`
     );
   };
 
-  const getStockStatus = (stock, threshold = 5) => {
+  const getStockStatus = (stock, threshold = 3) => {
     if (stock <= 0) return { label: 'Out of stock', className: 'im-status-out' };
     if (stock <= threshold) return { label: 'Low stock', className: 'im-status-low' };
     return { label: 'Healthy', className: 'im-status-healthy' };
@@ -118,7 +120,7 @@ export default function InventoryManagement({
             <button
               type="button"
               className="im-nav-item"
-              onClick={() => navigateTo('orders', 'New Orders')}
+              onClick={() => navigateTo('payments')}
             >
               Payments
             </button>
@@ -126,7 +128,9 @@ export default function InventoryManagement({
               type="button"
               className="im-nav-item"
               onClick={() =>
-                setPortalNotice('Storefront catalog is live and synced with Inventory Management.')
+                onNavigate
+                  ? navigateTo('store')
+                  : setPortalNotice('Storefront catalog is live and synced with Inventory Management.')
               }
             >
               Store
@@ -135,16 +139,9 @@ export default function InventoryManagement({
               type="button"
               className="im-nav-item"
               onClick={() =>
-                setPortalNotice('Social Media integrations are synced with your active catalog.')
-              }
-            >
-              Social Media
-            </button>
-            <button
-              type="button"
-              className="im-nav-item"
-              onClick={() =>
-                setPortalNotice('Store settings: Auto-low stock alert threshold set to 5 units.')
+                onNavigate
+                  ? navigateTo('settings')
+                  : setPortalNotice('Store settings: Auto-low stock alert threshold set to 3 units.')
               }
             >
               Settings
@@ -248,7 +245,7 @@ export default function InventoryManagement({
                 <tbody>
                   {products.length > 0 ? (
                     products.map((product) => {
-                      const threshold = product.lowThreshold ?? 5;
+                      const threshold = product.lowThreshold ?? 3;
                       const stockMeta = getStockStatus(product.stock, threshold);
                       const delta = getAdjustmentValue(product.id);
 
@@ -267,20 +264,27 @@ export default function InventoryManagement({
                               <button
                                 type="button"
                                 className="im-step-btn"
-                                onClick={() => setAdjustmentValue(product.id, delta - 1)}
+                                disabled={delta <= 0}
+                                onClick={() =>
+                                  setAdjustmentValue(product.id, Math.max(0, delta - 1))
+                                }
                                 aria-label={`Decrease adjustment for ${product.name}`}
                               >
                                 -
                               </button>
                               <input
                                 type="number"
+                                min="0"
+                                step="1"
                                 className="im-step-input"
                                 value={delta}
+                                onKeyDown={(e) => {
+                                  if (['-', '+', 'e', 'E', '.'].includes(e.key)) {
+                                    e.preventDefault();
+                                  }
+                                }}
                                 onChange={(e) =>
-                                  setAdjustmentValue(
-                                    product.id,
-                                    parseInt(e.target.value, 10) || 0
-                                  )
+                                  setAdjustmentValue(product.id, e.target.value)
                                 }
                                 aria-label={`Adjustment amount for ${product.name}`}
                               />

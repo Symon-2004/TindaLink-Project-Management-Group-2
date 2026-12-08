@@ -1,178 +1,125 @@
 import { useState } from 'react';
 import './Login.css';
 
-export default function Login({ customers = [], onLoginSuccess }) {
+export default function Login({ onLoginSuccess }) {
   const [authView, setAuthView] = useState('login'); // 'login' | 'signup' | 'forgot'
-
+  const [signupRole, setSignupRole] = useState('customer'); // 'customer' | 'merchant'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [registeredAccounts, setRegisteredAccounts] = useState([]);
 
-  const [validationError, setValidationError] = useState('none'); // 'none' | 'incorrect_password' | 'email_not_found'
-  const [feedback, setFeedback] = useState(null); // { type: 'success' | 'error', message: string }
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  // Validation state: 'none' | 'incorrect_password' | 'email_not_found'
+  const [validationError, setValidationError] = useState('none');
+  const [statusMessage, setStatusMessage] = useState(null);
 
-  const PASSWORD_RULES = [
-    { id: 'length',  label: 'At least 8 characters',        test: (pw) => pw.length >= 8 },
-    { id: 'upper',   label: 'One uppercase letter (A-Z)',   test: (pw) => /[A-Z]/.test(pw) },
-    { id: 'lower',   label: 'One lowercase letter (a-z)',   test: (pw) => /[a-z]/.test(pw) },
-    { id: 'number',  label: 'One number (0-9)',             test: (pw) => /\d/.test(pw) },
-    { id: 'special', label: 'One special character (@$!%*?&)', test: (pw) => /[@$!%*?&]/.test(pw) },
-  ];
-
-    const allRulesMet = PASSWORD_RULES.every((rule) => rule.test(password));
-
-  const handleLoginSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setFeedback(null);
+    setStatusMessage(null);
 
     const cleanEmail = email.trim().toLowerCase();
 
+    if (authView === 'forgot') {
+      setStatusMessage({
+        type: 'success',
+        text: `Password reset instructions sent to ${cleanEmail || 'your email'}.`
+      });
+      return;
+    }
+
+    if (authView === 'signup') {
+      if (!cleanEmail) {
+        setStatusMessage({ type: 'error', text: 'Please enter a valid email address.' });
+        return;
+      }
+      if (password.length < 4) {
+        setStatusMessage({ type: 'error', text: 'Password must be at least 4 characters.' });
+        return;
+      }
+      if (password !== confirmPassword) {
+        setStatusMessage({ type: 'error', text: 'Passwords do not match.' });
+        return;
+      }
+      if (registeredAccounts.some((acc) => acc.email === cleanEmail)) {
+        setStatusMessage({ type: 'error', text: 'An account with this email already exists. Please log in.' });
+        return;
+      }
+
+      const cleanName =
+        fullName.trim() ||
+        (signupRole === 'merchant' ? 'New TindaLink Merchant' : 'New TindaLink Customer');
+
+      setRegisteredAccounts((prev) => [
+        { email: cleanEmail, password, name: cleanName, role: signupRole },
+        ...prev,
+      ]);
+
+      setFullName('');
+      setPassword('');
+      setConfirmPassword('');
+      setValidationError('none');
+      setAuthView('login');
+      setStatusMessage({
+        type: 'success',
+        text: `${signupRole === 'merchant' ? 'Merchant' : 'Customer'} account created successfully! Please log in to continue.`
+      });
+      return;
+    }
+
+    // Role-based Access Control
     if (cleanEmail === 'wrong-email@example.com') {
       setValidationError('email_not_found');
       return;
     }
 
-    if (password === 'wrongpassword' || (password.length > 0 && password.length < 8)) {
+    const matchedAccount = registeredAccounts.find((acc) => acc.email === cleanEmail);
+    if (matchedAccount) {
+      if (matchedAccount.password !== password) {
+        setValidationError('incorrect_password');
+        return;
+      }
+      setValidationError('none');
+      if (onLoginSuccess) {
+        onLoginSuccess({
+          email: matchedAccount.email,
+          name: matchedAccount.name,
+          role: matchedAccount.role,
+        });
+      } else {
+        setStatusMessage({
+          type: 'success',
+          text: `Logged in as ${matchedAccount.role} (${matchedAccount.email}).`
+        });
+      }
+      return;
+    }
+
+    if (password === 'wrongpassword' || (password.length > 0 && password.length < 5)) {
       setValidationError('incorrect_password');
       return;
     }
 
-    setIsSubmitting(true);
+    const resolvedRole =
+      cleanEmail.includes('merchant') ||
+      cleanEmail.includes('admin') ||
+      cleanEmail === 'merchant@tindalink.ph'
+        ? 'merchant'
+        : 'customer';
+
     setValidationError('none');
-
-    try {
-       // BACKEND INTEGRATION EXAMPLE:
-       // Replace this block with your real API call when your backend endpoint is ready:
-
-        const response = await fetch('http://localhost:8080/api/users/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: cleanEmail, password }),
-        });
-        if (response.status === 404) {
-          setValidationError('email_not_found');
-          return;
-        }
-        if (!response.ok) {
-          setValidationError('incorrect_password');
-          return;
-        }
-        const data = await response.json();
-        if (data.token) localStorage.setItem('tindalink_token', data.token);
-        onLoginSuccess({ email: data.email, name: data.name, role: data.role });
-        return;
-
-
-      const isMerchantOrAdmin =
-        cleanEmail.includes('merchant') ||
-        cleanEmail.includes('admin') ||
-        cleanEmail === 'merchant@tindalink.ph';
-
-      if (isMerchantOrAdmin) {
-        onLoginSuccess?.({
-          email: cleanEmail || 'merchant@tindalink.ph',
-          name: 'TindaLink Merchant (Admin)',
-          role: 'merchant',
-        });
-      } else {
-        const existingCustomer = customers.find(
-          (c) => c.email.toLowerCase() === cleanEmail
-        );
-        const derivedName =
-          existingCustomer?.name ||
-          cleanEmail
-            .split('@')[0]
-            .replace(/[._-]/g, ' ')
-            .replace(/\b\w/g, (l) => l.toUpperCase());
-
-        onLoginSuccess?.({
-          email: cleanEmail || 'peachy@email.com',
-          name: derivedName || 'Customer',
-          role: 'customer',
-        });
-      }
-    } catch (err) {
-      setFeedback({
-        type: 'error',
-        message: err.message || 'Unable to sign in right now. Please try again.',
+    if (onLoginSuccess) {
+      onLoginSuccess({
+        email: cleanEmail || 'peachy@email.com',
+        name: resolvedRole === 'merchant' ? 'TindaLink Merchant (Admin)' : 'Customer',
+        role: resolvedRole,
       });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleSignUpSubmit = async (e) => {
-    e.preventDefault();
-    setFeedback(null);
-
-    if (!allRulesMet) {
-      setFeedback({
-        type: 'error',
-        message: 'Please meet all password requirements listed below the password field.',
+    } else {
+      setStatusMessage({
+        type: 'success',
+        text: `Logged in successfully as ${cleanEmail || 'peachy@email.com'} (${resolvedRole}).`
       });
-      return;
     }
-
-    if (password !== confirmPassword) {
-      setFeedback({
-        type: 'error',
-        message: 'Passwords do not match. Please verify and try again.',
-      });
-      return;
-    }
-
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanName = fullName.trim() || 'New TindaLink Customer';
-
-    setIsSubmitting(true);
-
-    try {
-
-        // BACKEND INTEGRATION EXAMPLE:
-        const response = await fetch('http://localhost:8080/api/users', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fullName: cleanName, email: cleanEmail, password }),
-        });
-       if (!response.ok) {
-          const err = await response.json();
-          setFeedback({ type: 'error', message: err.message || 'Registration failed.' });
-          return;
-        }
-        const data = await response.json();
-        onLoginSuccess({ email: data.email, name: data.name, role: data.role || 'customer' }, true);
-       return;
-
-
-      setValidationError('none');
-      onLoginSuccess?.(
-        {
-          email: cleanEmail,
-          name: cleanName,
-          role: 'customer',
-        },
-        true
-      );
-    } catch (err) {
-      setFeedback({
-        type: 'error',
-        message: err.message || 'Unable to create account right now.',
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleForgotSubmit = async (e) => {
-    e.preventDefault();
-    const targetEmail = email.trim() || 'your registered email';
-    setFeedback({
-      type: 'success',
-      message: `Password reset link sent to ${targetEmail}. Check your inbox to set a new password.`,
-    });
   };
 
   let loginSubtitle = 'Please login to your account';
@@ -183,27 +130,19 @@ export default function Login({ customers = [], onLoginSuccess }) {
   }
 
   return (
-    <div className="tl-auth-page">
-      {/* Left Brand Panel */}
-      <aside className="tl-auth-brand-panel">
-        <div className="tl-auth-brand-content">
-          <div className="tl-auth-logo-box" aria-hidden="true">
-            <svg viewBox="0 0 36 36" fill="none">
+    <div className="tindalink-auth-layout">
+      {/* Left Brand Panel: Centered Logo with TindaLink Title directly below */}
+      <aside className="tindalink-brand-panel">
+        <div className="tindalink-brand-centered">
+          <div className="tindalink-logo-icon" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path
                 d="M13.5 13V11.2C13.5 8.8804 15.3804 7 17.7 7C20.0196 7 21.9 8.8804 21.9 11.2V13"
                 stroke="white"
                 strokeWidth="2.4"
                 strokeLinecap="round"
               />
-              <rect
-                x="8.5"
-                y="12.5"
-                width="16.5"
-                height="15.5"
-                rx="3.5"
-                fill="white"
-                fillOpacity="0.95"
-              />
+              <rect x="8.5" y="12.5" width="16.5" height="15.5" rx="3.5" fill="white" />
               <path
                 d="M13.5 16.5C13.5 18.433 15.067 20 17 20C18.933 20 20.5 18.433 20.5 16.5"
                 stroke="#7C3AED"
@@ -221,64 +160,68 @@ export default function Login({ customers = [], onLoginSuccess }) {
                 stroke="#7C3AED"
                 strokeWidth="1.5"
               />
-              <circle cx="24.2" cy="22.3" r="1.3" fill="#7C3AED" />
             </svg>
           </div>
 
-          <h1 className="tl-auth-brand-title">
-            Tinda<span>Link</span>
+          {/* TindaLink Title Positioned Directly Below Logo */}
+          <h1 className="tindalink-brand-title">
+            Tinda<span className="tindalink-brand-highlight">Link</span>
           </h1>
-          <p className="tl-auth-brand-tagline">
+
+          {/* System tagline underneath title */}
+          <p className="tindalink-brand-tagline">
             TindaLink keeps your sign-in and account creation experience clear and consistent.
           </p>
         </div>
       </aside>
 
-      {/* Right Authentication Form Panel */}
-      <main className="tl-auth-main">
-        <section aria-label="TindaLink Authentication" className="tl-auth-card">
-          {/* LOGIN VIEW */}
+      {/* Right Form Panel */}
+      <main className="tindalink-form-panel">
+        <section className="tindalink-auth-card" aria-label="Authentication">
+          {/* LOGIN PAGE */}
           {authView === 'login' && (
             <>
-              <header className="tl-auth-header">
+              <header className="tindalink-card-header">
                 <h2>Welcome back</h2>
                 <p>{loginSubtitle}</p>
               </header>
 
-              <form onSubmit={handleLoginSubmit} className="tl-auth-form">
-                <div className="tl-auth-field">
-                  <label htmlFor="login-email">Email Address</label>
+              <form className="tindalink-form" onSubmit={handleSubmit}>
+                {/* Email Address with Label Above Input */}
+                <div className="tindalink-form-group">
+                  <label htmlFor="email" className="tindalink-field-label">
+                    Email Address
+                  </label>
                   <input
-                    id="login-email"
+                    id="email"
                     type="email"
+                    placeholder="you@example.com"
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
-                      if (validationError === 'email_not_found') {
-                        setValidationError('none');
-                      }
+                      if (validationError === 'email_not_found') setValidationError('none');
                     }}
-                    placeholder="you@example.com"
+                    className={validationError === 'email_not_found' ? 'has-error' : ''}
                     required
-                    className={
-                      validationError === 'email_not_found' ? 'has-error' : ''
-                    }
                   />
                   {validationError === 'email_not_found' && (
-                    <p className="tl-auth-field-error">
+                    <p className="tindalink-inline-error">
                       Email address not found. Please check the email.
                     </p>
                   )}
                 </div>
 
-                <div className="tl-auth-field">
-                  <div className="tl-auth-label-row">
-                    <label htmlFor="login-password">Password</label>
+                {/* Password with Label Above Input */}
+                <div className="tindalink-form-group">
+                  <div className="tindalink-label-row">
+                    <label htmlFor="password" className="tindalink-field-label" style={{ marginBottom: 0 }}>
+                      Password
+                    </label>
                     <button
                       type="button"
-                      className="tl-auth-inline-link"
+                      className="tindalink-link-btn"
                       onClick={() => {
-                        setFeedback(null);
+                        setStatusMessage(null);
                         setValidationError('none');
                         setAuthView('forgot');
                       }}
@@ -286,91 +229,61 @@ export default function Login({ customers = [], onLoginSuccess }) {
                       Forgot password?
                     </button>
                   </div>
-
-                  <div className="tl-auth-password-wrap">
-                    <input
-                      id="login-password"
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => {
-                        setPassword(e.target.value);
-                        if (validationError === 'incorrect_password') {
-                          setValidationError('none');
-                        }
-                      }}
-                      placeholder="•••••••••"
-                      required
-                      className={`with-toggle ${
-                        validationError === 'incorrect_password' ? 'has-error' : ''
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      className="tl-auth-eye-btn"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    >
-                      {showPassword ? (
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-                          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-                          <line x1="1" y1="1" x2="23" y2="23" />
-                        </svg>
-                      ) : (
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                          <circle cx="12" cy="12" r="3" />
-                        </svg>
-                      )}
-                    </button>
-                  </div>
-
+                  <input
+                    id="password"
+                    type="password"
+                    placeholder="•••••••••"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (validationError === 'incorrect_password') setValidationError('none');
+                    }}
+                    className={validationError === 'incorrect_password' ? 'has-error' : ''}
+                    required
+                  />
                   {validationError === 'incorrect_password' && (
-                    <p className="tl-auth-field-error">
+                    <p className="tindalink-inline-error">
                       Incorrect password. Please try again.
                     </p>
                   )}
                 </div>
 
-                {feedback && (
-                  <div
-                    role="status"
-                    className={`tl-auth-feedback ${feedback.type}`}
-                  >
-                    {feedback.message}
+                {statusMessage && (
+                  <div className={`tindalink-alert ${statusMessage.type}`}>
+                    {statusMessage.text}
                   </div>
                 )}
 
-                <button
-                  type="submit"
-                  className="tl-auth-submit-btn"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? 'Signing in...' : 'Log In'}
-                </button>
+                {/* Submit Button (Full Width) */}
+                <div style={{ marginTop: '8px' }}>
+                  <button type="submit" className="tindalink-submit-btn">
+                    Log In
+                  </button>
+                </div>
               </form>
 
+              {/* Validation alert banners */}
               {validationError === 'incorrect_password' && (
-                <div className="tl-auth-alert-banner">
+                <div className="tindalink-val-alert">
                   <strong>The password you entered is incorrect.</strong>
-                  <span>Please check your password and try again.</span>
+                  <p>Please check your password and try again.</p>
                 </div>
               )}
 
               {validationError === 'email_not_found' && (
-                <div className="tl-auth-alert-banner">
+                <div className="tindalink-val-alert">
                   <strong>No account was found for this email address.</strong>
-                  <span>Try another email or create a new account.</span>
+                  <p>Try another email or create a new account.</p>
                 </div>
               )}
 
-              <div className="tl-auth-footer">
+              <div className="tindalink-signup-prompt">
                 {validationError === 'email_not_found' ? (
                   <button
                     type="button"
-                    className="tl-auth-footer-link"
+                    className="tindalink-link-btn"
                     onClick={() => {
-                      setFeedback(null);
+                      setStatusMessage(null);
                       setValidationError('none');
                       setAuthView('signup');
                     }}
@@ -382,9 +295,9 @@ export default function Login({ customers = [], onLoginSuccess }) {
                     <span>Don&apos;t have an account?</span>
                     <button
                       type="button"
-                      className="tl-auth-footer-link"
+                      className="tindalink-link-btn"
                       onClick={() => {
-                        setFeedback(null);
+                        setStatusMessage(null);
                         setValidationError('none');
                         setAuthView('signup');
                       }}
@@ -397,100 +310,113 @@ export default function Login({ customers = [], onLoginSuccess }) {
             </>
           )}
 
-          {/* SIGN UP VIEW */}
+          {/* SIGN UP PAGE */}
           {authView === 'signup' && (
             <>
-              <header className="tl-auth-header">
+              <header className="tindalink-card-header">
                 <h2>Create account</h2>
                 <p>Please sign up to continue</p>
               </header>
 
-              <form onSubmit={handleSignUpSubmit} className="tl-auth-form">
-                <div className="tl-auth-field">
-                  <label htmlFor="signup-name">Full Name</label>
+              <form className="tindalink-form" onSubmit={handleSubmit}>
+                <div className="tindalink-form-group">
+                  <span className="tindalink-field-label">Account Type</span>
+                  <div className="tindalink-role-grid" role="group" aria-label="Select account type">
+                    <button
+                      type="button"
+                      className={`tindalink-role-btn ${signupRole === 'customer' ? 'is-active' : ''}`}
+                      aria-pressed={signupRole === 'customer'}
+                      onClick={() => setSignupRole('customer')}
+                    >
+                      Customer
+                    </button>
+                    <button
+                      type="button"
+                      className={`tindalink-role-btn ${signupRole === 'merchant' ? 'is-active' : ''}`}
+                      aria-pressed={signupRole === 'merchant'}
+                      onClick={() => setSignupRole('merchant')}
+                    >
+                      Merchant
+                    </button>
+                  </div>
+                </div>
+
+                <div className="tindalink-form-group">
+                  <label htmlFor="fullName" className="tindalink-field-label">
+                    {signupRole === 'merchant' ? 'Full Name / Store Owner' : 'Full Name'}
+                  </label>
                   <input
-                    id="signup-name"
+                    id="fullName"
                     type="text"
+                    placeholder="Juan Dela Cruz"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Juan Dela Cruz"
                     required
                   />
                 </div>
 
-                <div className="tl-auth-field">
-                  <label htmlFor="signup-email">Email Address</label>
+                <div className="tindalink-form-group">
+                  <label htmlFor="signupEmail" className="tindalink-field-label">
+                    Email Address
+                  </label>
                   <input
-                    id="signup-email"
+                    id="signupEmail"
                     type="email"
+                    placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
                     required
                   />
                 </div>
 
-                <div className="tl-auth-field">
-                  <label htmlFor="signup-password">Password</label>
+                <div className="tindalink-form-group">
+                  <label htmlFor="signupPassword" className="tindalink-field-label">
+                    Password
+                  </label>
                   <input
-                    id="signup-password"
+                    id="signupPassword"
                     type="password"
+                    placeholder="•••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="•••••••••"
                     required
                   />
                 </div>
 
-                <div className="tl-auth-field">
-                  <label htmlFor="signup-confirm">Confirm Password</label>
+                <div className="tindalink-form-group">
+                  <label htmlFor="confirmPassword" className="tindalink-field-label">
+                    Confirm Password
+                  </label>
                   <input
-                    id="signup-confirm"
+                    id="confirmPassword"
                     type="password"
+                    placeholder="•••••••••"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="•••••••••"
                     required
                   />
                 </div>
 
-                <div className="tl-pw-rules" aria-live="polite">
-                  {PASSWORD_RULES.map((rule) => {
-                    const met = rule.test(password);
-                    return (
-                      <div key={rule.id} className={`tl-pw-rule ${met ? 'met' : ''}`}>
-                        <span aria-hidden="true">{met ? '✓' : '○'}</span>
-                        <span>{rule.label}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {feedback && (
-                  <div
-                    role="status"
-                    className={`tl-auth-feedback ${feedback.type}`}
-                  >
-                    {feedback.message}
+                {statusMessage && (
+                  <div className={`tindalink-alert ${statusMessage.type}`}>
+                    {statusMessage.text}
                   </div>
                 )}
 
-                <button
-                  type="submit"
-                  className="tl-auth-submit-btn"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? 'Creating account...' : 'Sign Up'}
-                </button>
+                <div style={{ marginTop: '8px' }}>
+                  <button type="submit" className="tindalink-submit-btn">
+                    Sign Up
+                  </button>
+                </div>
               </form>
 
-              <div className="tl-auth-footer">
+              <div className="tindalink-signup-prompt">
                 <span>Already have an account?</span>
                 <button
                   type="button"
-                  className="tl-auth-footer-link"
+                  className="tindalink-link-btn"
                   onClick={() => {
-                    setFeedback(null);
+                    setStatusMessage(null);
                     setAuthView('login');
                   }}
                 >
@@ -500,48 +426,49 @@ export default function Login({ customers = [], onLoginSuccess }) {
             </>
           )}
 
-          {/* FORGOT PASSWORD VIEW */}
+          {/* FORGOT PASSWORD PAGE */}
           {authView === 'forgot' && (
             <>
-              <header className="tl-auth-header">
+              <header className="tindalink-card-header">
                 <h2>Reset password</h2>
-                <p>Enter your email address and we&apos;ll send a password reset link.</p>
+                <p>Enter your email address and we will send a recovery link.</p>
               </header>
 
-              <form onSubmit={handleForgotSubmit} className="tl-auth-form">
-                <div className="tl-auth-field">
-                  <label htmlFor="forgot-email">Email Address</label>
+              <form className="tindalink-form" onSubmit={handleSubmit}>
+                <div className="tindalink-form-group">
+                  <label htmlFor="resetEmail" className="tindalink-field-label">
+                    Email Address
+                  </label>
                   <input
-                    id="forgot-email"
+                    id="resetEmail"
                     type="email"
+                    placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
                     required
                   />
                 </div>
 
-                {feedback && (
-                  <div
-                    role="status"
-                    className={`tl-auth-feedback ${feedback.type}`}
-                  >
-                    {feedback.message}
+                {statusMessage && (
+                  <div className={`tindalink-alert ${statusMessage.type}`}>
+                    {statusMessage.text}
                   </div>
                 )}
 
-                <button type="submit" className="tl-auth-submit-btn">
-                  Send Reset Link
-                </button>
+                <div style={{ marginTop: '8px' }}>
+                  <button type="submit" className="tindalink-submit-btn">
+                    Send Reset Link
+                  </button>
+                </div>
               </form>
 
-              <div className="tl-auth-footer">
+              <div className="tindalink-signup-prompt">
                 <span>Remembered your password?</span>
                 <button
                   type="button"
-                  className="tl-auth-footer-link"
+                  className="tindalink-link-btn"
                   onClick={() => {
-                    setFeedback(null);
+                    setStatusMessage(null);
                     setAuthView('login');
                   }}
                 >

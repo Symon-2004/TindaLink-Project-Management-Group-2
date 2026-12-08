@@ -123,17 +123,9 @@ const INITIAL_CUSTOMERS = [
   },
 ];
 
-const SESSION_STORAGE_KEY = 'tindalink_user_session';
-
 export default function App() {
-  const [session, setSession] = useState(() => {
-    try {
-      const saved = localStorage.getItem(SESSION_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  // Always start on the Login page when launching the app
+  const [session, setSession] = useState(null);
 
   const [products, setProducts] = useState(INITIAL_PRODUCTS);
   const [orders, setOrders] = useState(INITIAL_ORDERS);
@@ -141,11 +133,6 @@ export default function App() {
 
   const handleLoginSuccess = (userSession, isNewSignUp = false) => {
     setSession(userSession);
-    try {
-      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(userSession));
-    } catch {
-      // Ignore storage quota errors
-    }
 
     if (isNewSignUp && userSession.role === 'customer') {
       const newCustomer = {
@@ -163,7 +150,7 @@ export default function App() {
   const handleLogout = () => {
     setSession(null);
     try {
-      localStorage.removeItem(SESSION_STORAGE_KEY);
+      localStorage.removeItem('tindalink_user_session');
       localStorage.removeItem('tindalink_token');
     } catch {
       // Ignore storage errors
